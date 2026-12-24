@@ -208,11 +208,20 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public Boolean acceptRide(Long id, Integer driverId) {
-        Booking booking = bookingRepository.findById(id)
+        Booking booking = bookingRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with id: " + id));
 
-        Driver driver = driverRepository.findById(driverId.longValue())
+        if (booking.getStatus() != Booking.BookingStatus.PENDING || booking.getDriver() != null) {
+            return booking.getStatus() == Booking.BookingStatus.CONFIRMED
+                    && booking.getDriver() != null
+                    && Objects.equals(booking.getDriver().getId(), driverId.longValue());
+        }
+
+        Driver driver = driverRepository.findByIdForUpdate(driverId.longValue())
                 .orElseThrow(() -> new IllegalArgumentException("Driver not found with id: " + driverId));
+        if (!Boolean.TRUE.equals(driver.getIsAvailable())) {
+            return false;
+        }
 
         booking.setDriver(driver);
         driver.setIsAvailable(false);

@@ -248,13 +248,32 @@ async function acceptRide(id, button) {
         toast('Booking #' + id + ' confirmed');
         return;
       }
-      if (booking.driverId && booking.driverId !== driverId) {
+      if (booking.status !== 'PENDING' || booking.driverId) {
         incoming.delete(id); renderIncoming();
-        throw new Error('This booking was assigned to another driver.');
+        throw new Error(booking.driverId && booking.driverId !== driverId
+          ? 'This booking was assigned to another driver.' : 'This booking is no longer available.');
       }
     }
     throw new Error('Acceptance was not confirmed. Check the event log and booking status.');
   } finally { accepting.delete(id); }
+}
+let incomingPollBusy = false;
+async function refreshIncoming() {
+  if (incomingPollBusy || !incoming.size) return;
+  incomingPollBusy = true;
+  try {
+    const ids = [...incoming.keys()].filter(id => !accepting.has(id));
+    const results = await Promise.allSettled(ids.map(id => request('GET', '/api/bookings/' + id)));
+    let changed = false;
+    results.forEach((result, index) => {
+      const id = ids[index];
+      if (result.status === 'fulfilled' && !accepting.has(id) &&
+          (result.value.status !== 'PENDING' || result.value.driverId)) {
+        changed = incoming.delete(id) || changed;
+      }
+    });
+    if (changed) renderIncoming();
+  } finally { incomingPollBusy = false; }
 }
 function openProfile(kind) {
   profileKind = kind;
@@ -328,6 +347,7 @@ $('profile-form').addEventListener('submit', event => {
   event.preventDefault(); run(event.currentTarget.querySelector('[type=submit]'), createProfile);
 });
 setInterval(updateCountdowns, 1000);
+setInterval(refreshIncoming, CONFIG.bookingPollMs);
 connectSocket(receiveRide);
 syncPoints();
 initMap((kind, point) => {
