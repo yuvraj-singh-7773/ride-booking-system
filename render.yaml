@@ -7,15 +7,26 @@ services:
     healthCheckPath: /actuator/health/readiness
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: render-free
+        value: render-free,render-postgres
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        sync: false
+        fromDatabase:
+          name: ride-demo-postgres
+          property: user
       - key: DB_PASSWORD
-        sync: false
+        fromDatabase:
+          name: ride-demo-postgres
+          property: password
       - key: REDIS_URL
         fromService:
           name: ride-booking-geo
           type: keyvalue
           property: connectionString
+
+databases:
+  - name: ride-demo-postgres
+    databaseName: ride_booking
+    plan: free
+    region: oregon
+    postgresMajorVersion: "17"

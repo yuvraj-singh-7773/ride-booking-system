@@ -184,3 +184,9 @@ For a zero-cost demo, use the Render Free web service and Free Key Value instanc
 Remove any old `CONSOLE_SOCKET_URL` setting so the browser connects to the embedded broker. Keep credentials in Render's environment settings. Use the database provider's TLS instructions if its CA requires additional trust configuration.
 
 Free Render web services sleep after inactivity and share the workspace's free instance-hour allowance. Free Key Value data can be lost on restart. TiDB is MySQL-compatible and has its own quotas. See the [Render free limits](https://render.com/docs/free) and [TiDB spending limits](https://docs.pingcap.com/tidbcloud/manage-serverless-spend-limit/).
+
+#### Temporary Render PostgreSQL demo
+
+The `render-free,render-postgres` profiles use PostgreSQL for the hosted demo. Local runs retain the existing MySQL configuration. Set `DB_URL` to a JDBC PostgreSQL URL using the Render database's internal hostname and database name. The Blueprint references the database user and password.
+
+Render Free PostgreSQL expires 30 days after creation and can be deleted after a further 14 days. Export any data you need before expiration. This setup is intended for a temporary demo.
