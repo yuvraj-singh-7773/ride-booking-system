@@ -137,3 +137,35 @@ src/main/resources/static/  Ride Console assets
 ```
 
 The full build includes tests. Configure the required local services before running integration-dependent tests. If startup reports an address already in use, check the ports above for another running instance.
+
+## Deploy on Render
+
+The Dockerfile builds the Spring Boot jar and runs it with a
+`-Xmx350m` heap limit. The `render.yaml` Blueprint selects the `render`
+profile and checks `/actuator/health/readiness`. Render supplies `PORT`;
+the profile defaults to 8080 when it is absent.
+
+Configure these environment variables on the web service before deploying.
+
+| Variable | Value |
+| --- | --- |
+| `DB_URL` | Reachable MySQL JDBC URL, such as `jdbc:mysql://host:3306/uber` |
+| `DB_USERNAME`, `DB_PASSWORD` | MySQL credentials |
+| `REDIS_URL` | Reachable Redis URL |
+| `GRPC_CLIENT_HOST`, `GRPC_CLIENT_PORT` | Socket service gRPC address, port defaults to 9091 |
+| `CONSOLE_SOCKET_URL` | Public HTTPS SockJS endpoint, such as `https://socket.example.com/ws-uber` |
+
+Use a database dedicated to this application. The existing Hibernate
+configuration updates the schema on startup. Do not commit credentials.
+The companion socket service must also be deployed and configured to call
+the API's gRPC server on port 9090. Both services need a network path to
+each other's gRPC ports. Render free web services cannot receive private
+network traffic, so the API needs a paid instance for this arrangement.
+
+The Blueprint defaults to the free plan for initial setup. Free web services
+spin down after 15 minutes of inactivity. Health checks monitor readiness
+and do not prevent idle spin-down. Use a paid web plan for an always-on
+service. See [Render's free-plan limits](https://render.com/docs/free).
+
+For local MySQL access, set `DB_USERNAME` and `DB_PASSWORD` in your
+environment if the defaults do not match your installation.

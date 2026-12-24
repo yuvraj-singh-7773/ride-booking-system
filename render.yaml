@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: ride-booking-system
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health/readiness
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GRPC_CLIENT_HOST
+        sync: false
+      - key: GRPC_CLIENT_PORT
+        value: "9091"
+      - key: CONSOLE_SOCKET_URL
+        sync: false

@@ -1,7 +1,12 @@
-// Change these two addresses to point the console at another environment.
+const runtime = await fetch('/api/console-config')
+  .then(response => response.ok ? response.json() : {})
+  .catch(() => ({}));
+
 export const CONFIG = {
-  restUrl: window.location.port === '8085' ? window.location.origin : 'http://' + window.location.hostname + ':8085',
-  socketUrl: 'http://' + window.location.hostname + ':8082/ws-uber',
+  restUrl: window.location.origin,
+  socketUrl: runtime.socketUrl || (window.location.port === '8085'
+    ? 'http://' + window.location.hostname + ':8082/ws-uber'
+    : window.location.origin + '/ws-uber'),
   mapStyles: [
     'https://tiles.openfreemap.org/styles/dark',
     'https://tiles.openfreemap.org/styles/fiord',
