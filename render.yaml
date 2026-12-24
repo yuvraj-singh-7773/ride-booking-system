@@ -1,60 +1,21 @@
 services:
-  - type: pserv
-    name: ride-mysql
-    runtime: image
-    image:
-      url: docker.io/library/mysql:8.4
-    plan: 0.5c-512mb
-    region: oregon
-    disk:
-      name: mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 1
-    envVars:
-      - key: MYSQL_DATABASE
-        value: ride_booking
-      - key: MYSQL_USER
-        value: ride_app
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-
   - type: web
     name: ride-booking-system
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     region: oregon
     healthCheckPath: /actuator/health/readiness
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: render
-      - key: DB_HOST
-        fromService:
-          name: ride-mysql
-          type: pserv
-          property: host
+        value: render-free
+      - key: DB_URL
+        sync: false
       - key: DB_USERNAME
-        fromService:
-          name: ride-mysql
-          type: pserv
-          envVarKey: MYSQL_USER
+        sync: false
       - key: DB_PASSWORD
-        fromService:
-          name: ride-mysql
-          type: pserv
-          envVarKey: MYSQL_PASSWORD
+        sync: false
       - key: REDIS_URL
         fromService:
           name: ride-booking-geo
           type: keyvalue
           property: connectionString
-      - key: GRPC_CLIENT_HOST
-        fromService:
-          name: ride-socket-service
-          type: web
-          property: host
-      - key: GRPC_CLIENT_PORT
-        value: "9091"
-      - key: CONSOLE_SOCKET_URL
-        value: https://ride-socket-service.onrender.com/ws-uber

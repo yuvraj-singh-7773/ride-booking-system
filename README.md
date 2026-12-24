@@ -169,3 +169,18 @@ service. See [Render's free-plan limits](https://render.com/docs/free).
 
 For local MySQL access, set `DB_USERNAME` and `DB_PASSWORD` in your
 environment if the defaults do not match your installation.
+
+### Render free demo
+
+The `render-free` profile runs the console WebSocket broker and both gRPC endpoints inside the Spring Boot service. The browser uses the same origin for REST and WebSocket traffic. The separate socket repository remains available for local two-service runs.
+
+For a zero-cost demo, use the Render Free web service and Free Key Value instance. Supply a reachable MySQL database or a MySQL-compatible service such as a [TiDB Cloud Starter](https://docs.pingcap.com/tidbcloud/create-tidb-cluster-serverless/) instance with its spending limit set to zero. Create a database named `ride_booking` and set these environment variables in Render.
+
+- `SPRING_PROFILES_ACTIVE=render-free`
+- `DB_URL=jdbc:mysql://HOST:PORT/ride_booking?sslMode=VERIFY_IDENTITY`
+- `DB_USERNAME` and `DB_PASSWORD` to the database credentials
+- `REDIS_URL` to the internal URL of `ride-booking-geo`
+
+Remove any old `CONSOLE_SOCKET_URL` setting so the browser connects to the embedded broker. Keep credentials in Render's environment settings. Use the database provider's TLS instructions if its CA requires additional trust configuration.
+
+Free Render web services sleep after inactivity and share the workspace's free instance-hour allowance. Free Key Value data can be lost on restart. TiDB is MySQL-compatible and has its own quotas. See the [Render free limits](https://render.com/docs/free) and [TiDB spending limits](https://docs.pingcap.com/tidbcloud/manage-serverless-spend-limit/).
