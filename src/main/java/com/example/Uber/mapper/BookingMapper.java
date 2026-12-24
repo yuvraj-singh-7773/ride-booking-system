@@ -12,11 +12,19 @@ public class BookingMapper {
     
     public Booking toEntity(BookingRequest request, Passenger passenger, Driver driver) {
         Booking.BookingStatus status = driver != null ? Booking.BookingStatus.CONFIRMED : Booking.BookingStatus.PENDING;
+        String pickupLat = request.getPickupLocationLatitude() != null ? request.getPickupLocationLatitude().toString() : null;
+        String pickupLng = request.getPickupLocationLongitude() != null ? request.getPickupLocationLongitude().toString() : null;
+        String pickupLocation = request.getPickupLocation();
+        if ((pickupLocation == null || pickupLocation.isBlank()) && pickupLat != null && pickupLng != null) {
+            pickupLocation = pickupLat + "," + pickupLng;
+        }
         
         return Booking.builder()
                 .passenger(passenger)
                 .driver(driver)
-                .pickupLocation(request.getPickupLocation())
+                .pickupLocation(pickupLocation)
+                .pickupLocationLatitude(pickupLat)
+                .pickupLocationLongitude(pickupLng)
                 .dropoffLocation(request.getDropoffLocation())
                 .fare(request.getFare())
                 .status(status)
@@ -32,6 +40,8 @@ public class BookingMapper {
                 .driverId(booking.getDriver() != null ? booking.getDriver().getId() : null)
                 .driverName(booking.getDriver() != null ? booking.getDriver().getName() : null)
                 .pickupLocation(booking.getPickupLocation())
+                .pickupLocationLatitude(booking.getPickupLocationLatitude() != null ? Double.parseDouble(booking.getPickupLocationLatitude()) : null)
+                .pickupLocationLongitude(booking.getPickupLocationLongitude() != null ? Double.parseDouble(booking.getPickupLocationLongitude()) : null)
                 .dropoffLocation(booking.getDropoffLocation())
                 .status(booking.getStatus())
                 .fare(booking.getFare())
@@ -46,7 +56,15 @@ public class BookingMapper {
     public void updateEntity(Booking booking, BookingRequest request, Passenger passenger, Driver driver) {
         booking.setPassenger(passenger);
         booking.setDriver(driver);
-        booking.setPickupLocation(request.getPickupLocation());
+        String pickupLat = request.getPickupLocationLatitude() != null ? request.getPickupLocationLatitude().toString() : null;
+        String pickupLng = request.getPickupLocationLongitude() != null ? request.getPickupLocationLongitude().toString() : null;
+        String pickupLocation = request.getPickupLocation();
+        if ((pickupLocation == null || pickupLocation.isBlank()) && pickupLat != null && pickupLng != null) {
+            pickupLocation = pickupLat + "," + pickupLng;
+        }
+        booking.setPickupLocation(pickupLocation);
+        booking.setPickupLocationLatitude(pickupLat);
+        booking.setPickupLocationLongitude(pickupLng);
         booking.setDropoffLocation(request.getDropoffLocation());
         booking.setFare(request.getFare());
         booking.setScheduledPickupTime(request.getScheduledPickupTime());

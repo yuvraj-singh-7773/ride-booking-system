@@ -1,7 +1,9 @@
 package com.example.Uber.service.impl;
 
+import com.example.Uber.client.GrpcClient;
 import com.example.Uber.dto.BookingRequest;
 import com.example.Uber.dto.BookingResponse;
+import com.example.Uber.dto.DriverLocationDTO;
 import com.example.Uber.entity.Booking;
 import com.example.Uber.entity.Driver;
 import com.example.Uber.entity.Passenger;
@@ -10,6 +12,7 @@ import com.example.Uber.repository.BookingRepository;
 import com.example.Uber.repository.DriverRepository;
 import com.example.Uber.repository.PassengerRepository;
 import com.example.Uber.service.BookingService;
+import com.example.Uber.service.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +32,8 @@ public class BookingServiceImpl implements BookingService {
     private final PassengerRepository passengerRepository;
     private final DriverRepository driverRepository;
     private final BookingMapper bookingMapper;
+    private final LocationService locationService;
+    private final GrpcClient grpcClient;
     
     @Override
     @Transactional(readOnly = true)
@@ -89,6 +94,15 @@ public class BookingServiceImpl implements BookingService {
         }
         
         Booking savedBooking = bookingRepository.save(booking);
+        if (request.getPickupLocationLatitude() != null && request.getPickupLocationLongitude() != null) {
+            List<DriverLocationDTO> nearbyDrivers = locationService.getNearbyDrivers(
+                    request.getPickupLocationLatitude(), request.getPickupLocationLongitude(), 10.0);
+            grpcClient.notifyDriversForNewRide(
+                    request.getPickupLocationLatitude().toString(),
+                    request.getPickupLocationLongitude().toString(),
+                    Math.toIntExact(savedBooking.getId()),
+                    nearbyDrivers.stream().map(DriverLocationDTO::getDriverId).map(Integer::valueOf).collect(Collectors.toList()));
+        }
         return bookingMapper.toResponse(savedBooking);
     }
     
@@ -190,5 +204,23 @@ public class BookingServiceImpl implements BookingService {
         }
         
         bookingRepository.deleteById(id);
+    }
+
+    @Override
+    public Boolean acceptRide(Long id, Integer driverId) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Booking not found with id: " + id));
+
+        Driver driver = driverRepository.findById(driverId.longValue())
+                .orElseThrow(() -> new IllegalArgumentException("Driver not found with id: " + driverId));
+
+        booking.setDriver(driver);
+        driver.setIsAvailable(false);
+        driverRepository.save(driver);
+
+        booking.setStatus(Booking.BookingStatus.CONFIRMED);
+        bookingRepository.save(booking);
+
+        return true;
     }
 }

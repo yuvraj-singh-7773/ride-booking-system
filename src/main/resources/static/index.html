@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:,">
+  <title>Ride Console · Uber Operations</title>
+  <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-brand" viewBox="0 0 32 32"><path d="M6 5v12a10 10 0 0 0 20 0V5h-5v12a5 5 0 0 1-10 0V5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="m4 13 2-6a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 6m-16 0h16v6H4v-6Zm2 6v2m12-2v2M7 16h2m6 0h2"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 18h8a4 4 0 0 0 0-8H9a3 3 0 0 1 0-6h8"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="m4 7 5 5-5 5m8 0h8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-name">Uber</span><span class="brand-divider"></span><span class="brand-product">Ride Console</span></div>
+    <nav class="mode-switch" aria-label="Workspace view">
+      <button data-mode="rider">Rider</button>
+      <button data-mode="driver">Driver</button>
+      <button data-mode="split" class="active" aria-pressed="true">Split Demo</button>
+    </nav>
+    <div class="top-actions">
+      <span id="connection" class="connection offline"><span class="dot"></span><span id="connection-text">Connecting</span></span>
+      <button id="theme-toggle" class="icon-button" title="Toggle light theme" aria-label="Toggle light theme"><svg class="icon"><use href="#i-sun"/></svg></button>
+    </div>
+  </header>
+
+  <div class="map-frame" id="map-frame">
+    <div id="map" aria-label="Interactive coordinate map"></div>
+    <div id="map-fallback" class="map-fallback" hidden><span>Coordinate grid · map tiles unavailable</span></div>
+    <div id="map-hint" class="map-hint" hidden>Click the map to set a point</div>
+    <button class="map-fit icon-button" id="fit-map" title="Fit map markers" aria-label="Fit map markers"><svg class="icon"><use href="#i-expand"/></svg></button>
+  </div>
+
+  <main class="workspace" id="workspace" data-mode="split">
+    <section class="surface panel rider-panel">
+      <div class="panel-heading"><div class="eyebrow">RIDER WORKSPACE</div><h1>Get a ride</h1></div>
+      <form id="booking-form">
+        <div class="route-box">
+          <div class="route-row"><span class="route-symbol pickup-symbol"></span><div class="route-field"><label for="pickup">Pickup</label><input id="pickup" class="mono" required value="40.7128, -74.0060" placeholder="Latitude, longitude"></div><button type="button" class="icon-button" id="pick-pickup" title="Set pickup on map" aria-label="Set pickup on map"><svg class="icon"><use href="#i-target"/></svg></button></div>
+          <div class="route-row"><span class="route-symbol dropoff-symbol"></span><div class="route-field"><label for="dropoff">Dropoff</label><input id="dropoff" class="mono" required value="40.7580, -73.9855" placeholder="Address or coordinates"></div><button type="button" class="icon-button" id="pick-dropoff" title="Set dropoff on map" aria-label="Set dropoff on map"><svg class="icon"><use href="#i-target"/></svg></button></div>
+        </div>
+        <label for="passenger">Passenger</label>
+        <div class="inline-field"><select id="passenger" required><option value="">Loading passengers…</option></select><button type="button" class="icon-button add-button" data-create="passenger" aria-label="Create passenger" title="Create passenger"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+        <div class="field-grid">
+          <div><label for="fare">Fare</label><input id="fare" class="mono" type="number" min="0.01" step="0.01" required value="25.50"></div>
+          <div><label for="radius">Radius · km</label><input id="radius" type="number" min="0.1" step="0.1" required value="10"></div>
+        </div>
+        <div class="button-row"><button type="submit" id="request-ride" class="primary-button">Request ride</button><button type="button" id="search-drivers" class="secondary-button">Find drivers</button></div>
+      </form>
+      <div class="subsection"><div class="subheading"><h2>Ride status</h2><span id="booking-id" class="tag">No booking</span></div>
+        <div class="stepper" id="stepper"><span><i></i>Pending</span><span><i></i>Accepted</span><span><i></i>En route</span><span><i></i>Arrived</span></div>
+        <div id="ride-details" class="detail-line">Request a ride to track its status here.</div>
+      </div>
+      <details class="subsection nearby-section"><summary><strong>Nearby drivers</strong><span id="nearby-count" class="tag">0 found</span><svg class="icon"><use href="#i-chevron"/></svg></summary><div id="nearby-list" class="detail-line">Search around your pickup to see drivers.</div></details>
+    </section>
+
+    <section class="surface panel driver-panel">
+      <div class="panel-heading"><div class="eyebrow">DRIVER WORKSPACE</div><h2>Driver console</h2></div>
+      <label for="driver">Driver profile</label>
+      <div class="inline-field"><select id="driver"><option value="">Loading drivers…</option></select><button class="icon-button add-button" data-create="driver" aria-label="Create driver" title="Create driver"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+      <div class="driver-controls">
+        <div class="availability"><div><strong>Online</strong><p id="driver-profile">Select a driver to manage GPS.</p></div><label class="switch"><input id="available" type="checkbox" disabled><span></span><span class="sr-only">Driver available</span></label></div>
+        <label for="gps">GPS coordinates</label>
+        <div class="inline-field gps-field"><input id="gps" class="mono" value="40.7128, -74.0060" placeholder="Latitude, longitude"><button id="pick-gps" class="icon-button" title="Set GPS on map" aria-label="Set GPS on map"><svg class="icon"><use href="#i-target"/></svg></button></div>
+        <button id="save-gps" class="secondary-button save-gps">Save GPS</button>
+        <div class="availability movement"><div><strong>Simulate</strong><p>Sends real GPS updates.</p></div><label class="switch"><input id="movement" type="checkbox" disabled><span></span><span class="sr-only">Simulate movement</span></label></div>
+      </div>
+      <div class="subsection incoming"><div class="subheading"><h2>Incoming requests</h2></div>
+        <div id="requests" class="empty-request"><span class="empty-icon"><svg class="icon"><use href="#i-radio"/></svg></span><strong>Waiting for a ride</strong><p>Requests appear here in real time.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <details class="log-panel" id="log-panel">
+    <summary><svg class="icon"><use href="#i-log"/></svg><strong>Backend events</strong><span class="log-chip" id="rest-chip">REST · 0</span><span class="log-chip" id="socket-chip">STOMP · 0</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+    <div class="log-content"><div class="log-tools"><label for="log-filter">Filter</label><select id="log-filter"><option value="all">All events</option><option value="rest">REST</option><option value="socket">STOMP</option><option value="error">Errors</option></select><span class="tag" id="log-count">0 events</span><button class="small-button" id="clear-log">Clear</button></div><div id="log-entries"></div>
+      <details class="quick-start"><summary>Demo quick-start</summary><p>Select or create a driver and passenger. Mark the driver available and save GPS near the pickup. Request a ride in Split Demo, then accept the incoming request. REST <code id="rest-address"></code> · Socket <code id="socket-address"></code>.</p><p>Availability changes do not remove saved Redis locations. Decline and the countdown are local to this screen.</p></details>
+    </div>
+  </details>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <dialog id="profile-dialog"><form id="profile-form"><div class="dialog-head"><h2 id="dialog-title">Create profile</h2><button type="button" id="close-dialog" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="profile-fields"></div><button class="primary-button" type="submit">Create profile</button></form></dialog>
+  <script src="/vendor/maplibre/maplibre-gl.js"></script>
+  <script src="/vendor/stomp/stomp.umd.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

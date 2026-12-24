@@ -31,6 +31,9 @@ public class Booking {
     
     @Column(nullable = false)
     private String pickupLocation;
+
+    private String pickupLocationLatitude;
+    private String pickupLocationLongitude;
     
     @Column(nullable = false)
     private String dropoffLocation;

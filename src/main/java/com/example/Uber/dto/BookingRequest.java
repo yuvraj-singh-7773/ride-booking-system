@@ -1,5 +1,7 @@
 package com.example.Uber.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -22,8 +24,10 @@ public class BookingRequest {
     
     private Long driverId;
     
-    @NotBlank(message = "Pickup location is required")
     private String pickupLocation;
+
+    private Double pickupLocationLatitude;
+    private Double pickupLocationLongitude;
     
     @NotBlank(message = "Dropoff location is required")
     private String dropoffLocation;
@@ -33,5 +37,13 @@ public class BookingRequest {
     private BigDecimal fare;
     
     private LocalDateTime scheduledPickupTime;
+
+    @JsonIgnore
+    @AssertTrue(message = "Pickup location or both pickup coordinates are required")
+    public boolean isPickupLocationProvided() {
+        boolean hasCoordinates = pickupLocationLatitude != null && pickupLocationLongitude != null;
+        boolean hasPartialCoordinates = (pickupLocationLatitude == null) != (pickupLocationLongitude == null);
+        return !hasPartialCoordinates && (hasCoordinates || (pickupLocation != null && !pickupLocation.isBlank()));
+    }
 }
 
