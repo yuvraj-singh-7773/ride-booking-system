@@ -1,0 +1,139 @@
+# Ride Booking System
+
+A Spring Boot ride-booking backend and interactive Ride Console. Riders can request trips, discover nearby drivers on a map, and follow booking status. The backend uses Redis for driver locations, MySQL for persistent records, and gRPC to notify the companion [Uber Socket service](https://github.com/yuvraj-singh-7773/uber-socker-and-grpc).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[Ride Console] -->|REST| API[Ride Booking API]
+    API --> DB[(MySQL)]
+    API --> GEO[(Redis GEO)]
+    API -->|gRPC notification| SOCKET[Uber Socket]
+    SOCKET -->|STOMP / WebSocket| UI
+    UI -->|STOMP acceptance| SOCKET
+    SOCKET -->|gRPC acceptance| API
+```
+
+The API finds drivers with saved GPS locations within 10 km of the pickup when a booking includes pickup coordinates. The socket service publishes each notification to that driver's topic. A driver can accept from the console, which sends the acceptance back to the API over gRPC.
+
+## Features
+
+- Rider, driver, and booking REST endpoints
+- Redis GEO storage and nearby-driver searches
+- Booking status management and driver acceptance
+- Interactive map with pickup, dropoff, route, and driver markers
+- Rider, Driver, and Split Demo views with a REST/STOMP event drawer
+- gRPC communication with the socket service
+
+## Requirements
+
+- JDK 21 and the included Gradle wrapper
+- MySQL with a database named `uber`
+- Redis on port `6379`
+- The [Uber Socket service](https://github.com/yuvraj-singh-7773/uber-socker-and-grpc) for live notifications and acceptance
+
+## Run locally
+
+1. Start MySQL and Redis. Create the database if needed.
+
+```sql
+CREATE DATABASE IF NOT EXISTS uber;
+```
+
+2. Configure your MySQL connection through environment variables or local Spring configuration. The default JDBC URL is `jdbc:mysql://localhost:3306/uber`. Keep credentials out of commits.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `SPRING_DATASOURCE_URL` | MySQL JDBC URL |
+| `SPRING_DATASOURCE_USERNAME` | MySQL user |
+| `SPRING_DATASOURCE_PASSWORD` | MySQL password |
+| `SPRING_DATA_REDIS_HOST` | Redis host, default `localhost` |
+| `SPRING_DATA_REDIS_PORT` | Redis port, default `6379` |
+
+3. Start the socket service following its README. Then start this project from its root.
+
+```bash
+./gradlew bootRun
+```
+
+4. Open [http://localhost:8085](http://localhost:8085). Gradle generates the protobuf and gRPC Java classes during the build.
+
+### Try a ride
+
+1. In **Split Demo**, select or create a passenger and a driver.
+2. Mark the driver **Online**, set GPS coordinates near the pickup, and select **Save GPS**.
+3. Enter pickup and dropoff coordinates, then select **Find drivers** to inspect the search results.
+4. Select **Request ride**. The selected available driver receives the request in **Incoming requests**.
+5. Select **Accept ride** and watch the booking status update. Expand **Backend events** to inspect REST and STOMP activity.
+
+The console subscribes to one selected driver at a time. Use separate browser tabs with different driver selections to observe multiple drivers. The UI search radius is configurable; booking dispatch currently uses a fixed 10 km radius. Saved GPS locations remain in Redis when a driver is marked unavailable.
+
+## API overview
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET, POST | `/api/passengers` | List or create passengers |
+| GET, PUT, DELETE | `/api/passengers/{id}` | Manage a passenger |
+| GET, POST | `/api/drivers` | List or create drivers |
+| GET, PUT, DELETE | `/api/drivers/{id}` | Manage a driver |
+| GET | `/api/drivers/available` | List available drivers |
+| POST | `/api/v1/location/driverLocation` | Save a driver's GPS location |
+| POST | `/api/v1/location/nearbyDrivers` | Search by coordinates and radius in km |
+| GET, POST | `/api/bookings` | List or create bookings |
+| GET, PUT, DELETE | `/api/bookings/{id}` | Manage a booking |
+| PATCH | `/api/bookings/{id}/status` | Update booking status |
+| GET | `/api/bookings/passenger/{passengerId}` | List a passenger's bookings |
+| GET | `/api/bookings/driver/{driverId}` | List a driver's bookings |
+
+For example, save a GPS location using an existing driver ID.
+
+```bash
+curl -X POST http://localhost:8085/api/v1/location/driverLocation \
+  -H 'Content-Type: application/json' \
+  -d '{"driverId":"1","latitude":40.7132,"longitude":-74.0049}'
+```
+
+Search within 5 km of the default pickup.
+
+```bash
+curl -X POST http://localhost:8085/api/v1/location/nearbyDrivers \
+  -H 'Content-Type: application/json' \
+  -d '{"latitude":40.7128,"longitude":-74.0060,"radius":5}'
+```
+
+## Ports and configuration
+
+| Service | Default |
+| --- | --- |
+| Ride API and console | `8085` |
+| Socket HTTP / SockJS | `8082` |
+| Ride API gRPC server | `9090` |
+| Socket gRPC server | `9091` |
+| MySQL | `3306` |
+| Redis | `6379` |
+
+The API's `grpc.client.host` and `grpc.client.port` point to the socket service. Its `grpc.server.port` must match the socket service's gRPC client settings. The console uses `static/js/config.js` for service addresses. Map tiles and road routing use OpenFreeMap and OSRM respectively, with a straight-line route fallback when routing is unavailable.
+
+## Project layout
+
+```text
+src/main/java/com/example/Uber/
+  controller/     REST endpoints
+  service/        Booking, driver, passenger and location services
+  repository/     Persistence interfaces
+  entity/         JPA entities
+  dto/            API request and response models
+  client/         gRPC notification client
+src/main/proto/   Shared gRPC contract
+src/main/resources/static/  Ride Console assets
+```
+
+## Build
+
+```bash
+./gradlew compileJava
+./gradlew build
+```
+
+The full build includes tests. Configure the required local services before running integration-dependent tests. If startup reports an address already in use, check the ports above for another running instance.
