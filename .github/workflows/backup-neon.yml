@@ -1,0 +1,32 @@
+name: Back up Neon PostgreSQL
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install encryption library
+        run: python -m pip install PyNaCl==1.6.2
+      - name: Create and verify encrypted backup
+        env:
+          NEON_BACKUP_URL: ${{ secrets.NEON_BACKUP_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: python .github/scripts/backup_neon.py backup "$RUNNER_TEMP/ride-booking.dump.enc"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-ride-booking-backup
+          path: ${{ runner.temp }}/ride-booking.dump.enc
+          retention-days: 30
+          if-no-files-found: error

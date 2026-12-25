@@ -214,6 +214,22 @@ inactivity. Monitor usage and keep independent backups. For migrations, export
 with `pg_dump` and restore with `pg_restore`. Verify readiness and the booking
 flow after switching databases. See [Neon plans](https://neon.com/docs/introduction/plans).
 
+### Encrypted database backups
+
+The `Back up Neon PostgreSQL` GitHub Actions workflow runs daily at 03:23 UTC
+and retains encrypted artifacts for 30 days. It uses a read-only Neon role and
+the `NEON_BACKUP_URL` and `BACKUP_PASSPHRASE` repository secrets. Check the
+workflow results periodically because scheduled runs can be delayed or disabled
+by GitHub. The recovery passphrase is also saved in macOS Keychain under
+`ride-booking-system-backup-recovery`.
+
+To recover, download an encrypted artifact from the workflow run. Install
+`PyNaCl==1.6.2` in a Python environment and run
+`python .github/scripts/backup_neon.py decrypt BACKUP.dump.enc RECOVERY.dump`.
+Enter the recovery passphrase when prompted. Restore the resulting dump to a
+new PostgreSQL database with `pg_restore --no-owner --no-acl`. Keep the
+decrypted dump private and remove it when recovery is complete.
+
 The Render Blueprint uses `/api/health` for its process check. If the service
 was configured manually, change its Health Check Path in Render to `/api/health`
 to avoid frequent SQL checks. A process check alone cannot detect a database
