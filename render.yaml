@@ -11,22 +11,11 @@ services:
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: ride-demo-postgres
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: ride-demo-postgres
-          property: password
+        sync: false
       - key: REDIS_URL
         fromService:
           name: ride-booking-geo
           type: keyvalue
           property: connectionString
-
-databases:
-  - name: ride-demo-postgres
-    databaseName: ride_booking
-    plan: free
-    region: oregon
-    postgresMajorVersion: "17"

@@ -141,9 +141,9 @@ The full build includes tests. Configure the required local services before runn
 ## Deploy on Render
 
 The Dockerfile builds the Spring Boot jar and runs it with a
-`-Xmx350m` heap limit. The `render.yaml` Blueprint selects the `render`
-profile and checks `/actuator/health/readiness`. Render supplies `PORT`;
-the profile defaults to 8080 when it is absent.
+`-Xmx350m` heap limit. The `render.yaml` Blueprint selects the
+`render-free,render-postgres` profiles and checks `/api/health`. Render supplies
+`PORT`, which defaults to 8080 when absent. The hosted demo uses Neon PostgreSQL.
 
 Configure these environment variables on the web service before deploying.
 
@@ -185,11 +185,13 @@ Remove any old `CONSOLE_SOCKET_URL` setting so the browser connects to the embed
 
 Free Render web services sleep after inactivity and share the workspace's free instance-hour allowance. Free Key Value data can be lost on restart. TiDB is MySQL-compatible and has its own quotas. See the [Render free limits](https://render.com/docs/free) and [TiDB spending limits](https://docs.pingcap.com/tidbcloud/manage-serverless-spend-limit/).
 
-#### Temporary Render PostgreSQL demo
+#### Hosted Neon PostgreSQL
 
-The `render-free,render-postgres` profiles use PostgreSQL for the hosted demo. Local runs retain the existing MySQL configuration. Set `DB_URL` to a JDBC PostgreSQL URL using the Render database's internal hostname and database name. The Blueprint references the database user and password.
-
-Render Free PostgreSQL expires 30 days after creation and can be deleted after a further 14 days. Export any data you need before expiration. This setup is intended for a temporary demo.
+The hosted demo uses the `render-free,render-postgres` profiles and a Neon Free
+PostgreSQL project. Local runs retain the existing MySQL configuration. Set
+`DB_URL` to `jdbc:postgresql://NEON_HOST:5432/ride_booking?sslmode=require` and
+set `DB_USERNAME` and `DB_PASSWORD` to the Neon role and password. These values
+are supplied through Render's environment settings. Keep `REDIS_URL` configured.
 
 ### Render health monitoring
 
@@ -207,19 +209,10 @@ A failed check appears as a failed workflow run. Check
 `/actuator/health/readiness` manually to verify SQL and Redis. The lightweight
 check avoids waking a sleeping external database on every monitor request.
 
-### Longer-lived free database
-
-Render Free Postgres expires after 30 days. For a longer-lived demo, create a
-Neon Free PostgreSQL project, export the Render database before expiry with
-`pg_dump`, and restore it to Neon with `pg_restore`. In the Render web service's
-environment settings, keep `SPRING_PROFILES_ACTIVE=render-free,render-postgres`
-and set `DB_URL` to the Neon JDBC URL with `sslmode=require`, `DB_USERNAME` to
-the Neon role, and `DB_PASSWORD` to its password. Keep `REDIS_URL` configured.
-Use the connection details from the Neon dashboard and keep passwords out of
-Git. Redeploy and check readiness and a booking after migration. Avoid syncing
-the existing Blueprint over these settings without updating its database
-references first. Neon Free has monthly compute and transfer quotas and scales
-to zero after inactivity. Monitor usage and keep independent backups.
+Neon Free has monthly compute and transfer quotas and scales to zero after
+inactivity. Monitor usage and keep independent backups. For migrations, export
+with `pg_dump` and restore with `pg_restore`. Verify readiness and the booking
+flow after switching databases. See [Neon plans](https://neon.com/docs/introduction/plans).
 
 The Render Blueprint uses `/api/health` for its process check. If the service
 was configured manually, change its Health Check Path in Render to `/api/health`
@@ -235,11 +228,9 @@ Render Free web services share 750 instance hours per workspace per month and
 sleep after 15 minutes without inbound traffic. Continuous checks consume
 instance hours while the service is running. Other free web services share
 the allowance. Render can suspend services when the allowance is exhausted.
-Free Postgres expires after 30 days and can be deleted after a further 14 days.
-Free Key Value can lose all data on restart. A one-year, zero-cost, fully
-available deployment with durable data cannot be guaranteed on these plans.
-Export important database data before expiry. Review usage in the Render
-Billing dashboard and arrange a longer-lived database before expiration.
+Render Free Postgres expires after 30 days. Free Key Value can lose all data on
+restart. A one-year, zero-cost, fully available deployment with durable data
+cannot be guaranteed on these plans. Review usage in both provider dashboards.
 
 See [Render free limits](https://render.com/docs/free),
 [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
