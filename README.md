@@ -201,7 +201,8 @@ The application exposes `GET /api/health` for a lightweight process check.
 `render-free` profile. Neither endpoint exposes credentials.
 
 The GitHub Actions workflow `.github/workflows/render-health.yml` checks
-`/api/health` every five minutes. It runs outside the web service so it can reach
+`/api/health` every five minutes. It also checks SQL and Redis readiness every
+six hours and on manual runs. It runs outside the web service so it can reach
 a sleeping instance. After merging it into the default branch, open **Actions
 > Render health check > Run workflow** to run it immediately. Set the repository
 Actions variable `RENDER_URL` to override the default public URL if needed.
@@ -234,6 +235,10 @@ The Render Blueprint uses `/api/health` for its process check. If the service
 was configured manually, change its Health Check Path in Render to `/api/health`
 to avoid frequent SQL checks. A process check alone cannot detect a database
 or Redis outage.
+
+Driver positions are checkpointed to PostgreSQL at most once every 30 seconds
+per driver. Redis retains the latest live position. If its geo key is lost,
+the next location request restores the last checkpoints from PostgreSQL.
 
 This is best-effort monitoring, not an uptime guarantee. GitHub may delay
 scheduled runs and disables schedules in public repositories after 60 days

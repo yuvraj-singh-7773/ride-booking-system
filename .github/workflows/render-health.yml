@@ -3,6 +3,7 @@ name: Render health check
 on:
   schedule:
     - cron: '*/5 * * * *'
+    - cron: '17 */6 * * *'
   push:
     branches: [main]
     paths:
@@ -26,4 +27,20 @@ jobs:
           body=$(curl --fail --silent --show-error --retry 2 --retry-delay 5 \
             --retry-all-errors --connect-timeout 15 --max-time 90 \
             "${RENDER_URL%/}/api/health")
+          echo "$body" | jq -e '.status == "UP"' > /dev/null
+
+  readiness:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RENDER_URL: ${{ vars.RENDER_URL || 'https://ride-booking-system-rcqq.onrender.com' }}
+    steps:
+      - name: Check database and Redis readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          body=$(curl --fail --silent --show-error --retry 2 --retry-delay 5 \
+            --retry-all-errors --connect-timeout 15 --max-time 90 \
+            "${RENDER_URL%/}/actuator/health/readiness")
           echo "$body" | jq -e '.status == "UP"' > /dev/null
