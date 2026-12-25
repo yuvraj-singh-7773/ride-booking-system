@@ -190,3 +190,36 @@ Free Render web services sleep after inactivity and share the workspace's free i
 The `render-free,render-postgres` profiles use PostgreSQL for the hosted demo. Local runs retain the existing MySQL configuration. Set `DB_URL` to a JDBC PostgreSQL URL using the Render database's internal hostname and database name. The Blueprint references the database user and password.
 
 Render Free PostgreSQL expires 30 days after creation and can be deleted after a further 14 days. Export any data you need before expiration. This setup is intended for a temporary demo.
+
+### Render health monitoring
+
+The public demo is at https://ride-booking-system-rcqq.onrender.com/ .
+The application exposes `GET /api/health` for a lightweight process check.
+`GET /actuator/health/readiness` also checks SQL and Redis in the
+`render-free` profile. Neither endpoint exposes credentials.
+
+The GitHub Actions workflow `.github/workflows/render-health.yml` checks both
+endpoints every five minutes. It runs outside the web service so it can reach
+a sleeping instance. After merging it into the default branch, open **Actions
+> Render health check > Run workflow** to run it immediately. Set the repository
+Actions variable `RENDER_URL` to override the default public URL if needed.
+A failed check appears as a failed workflow run.
+
+This is best-effort monitoring, not an uptime guarantee. GitHub may delay
+scheduled runs and disables schedules in public repositories after 60 days
+without repository activity. Standard GitHub-hosted runners are free for public
+repositories. Private repository usage can incur charges.
+
+Render Free web services share 750 instance hours per workspace per month and
+sleep after 15 minutes without inbound traffic. Continuous checks consume
+instance hours while the service is running. Other free web services share
+the allowance. Render can suspend services when the allowance is exhausted.
+Free Postgres expires after 30 days and can be deleted after a further 14 days.
+Free Key Value can lose all data on restart. A one-year, zero-cost, fully
+available deployment with durable data cannot be guaranteed on these plans.
+Export important database data before expiry. Review usage in the Render
+Billing dashboard and arrange a longer-lived database before expiration.
+
+See [Render free limits](https://render.com/docs/free),
+[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+and [scheduled workflow limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
