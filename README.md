@@ -198,12 +198,33 @@ The application exposes `GET /api/health` for a lightweight process check.
 `GET /actuator/health/readiness` also checks SQL and Redis in the
 `render-free` profile. Neither endpoint exposes credentials.
 
-The GitHub Actions workflow `.github/workflows/render-health.yml` checks both
-endpoints every five minutes. It runs outside the web service so it can reach
+The GitHub Actions workflow `.github/workflows/render-health.yml` checks
+`/api/health` every five minutes. It runs outside the web service so it can reach
 a sleeping instance. After merging it into the default branch, open **Actions
 > Render health check > Run workflow** to run it immediately. Set the repository
 Actions variable `RENDER_URL` to override the default public URL if needed.
-A failed check appears as a failed workflow run.
+A failed check appears as a failed workflow run. Check
+`/actuator/health/readiness` manually to verify SQL and Redis. The lightweight
+check avoids waking a sleeping external database on every monitor request.
+
+### Longer-lived free database
+
+Render Free Postgres expires after 30 days. For a longer-lived demo, create a
+Neon Free PostgreSQL project, export the Render database before expiry with
+`pg_dump`, and restore it to Neon with `pg_restore`. In the Render web service's
+environment settings, keep `SPRING_PROFILES_ACTIVE=render-free,render-postgres`
+and set `DB_URL` to the Neon JDBC URL with `sslmode=require`, `DB_USERNAME` to
+the Neon role, and `DB_PASSWORD` to its password. Keep `REDIS_URL` configured.
+Use the connection details from the Neon dashboard and keep passwords out of
+Git. Redeploy and check readiness and a booking after migration. Avoid syncing
+the existing Blueprint over these settings without updating its database
+references first. Neon Free has monthly compute and transfer quotas and scales
+to zero after inactivity. Monitor usage and keep independent backups.
+
+The Render Blueprint uses `/api/health` for its process check. If the service
+was configured manually, change its Health Check Path in Render to `/api/health`
+to avoid frequent SQL checks. A process check alone cannot detect a database
+or Redis outage.
 
 This is best-effort monitoring, not an uptime guarantee. GitHub may delay
 scheduled runs and disables schedules in public repositories after 60 days
